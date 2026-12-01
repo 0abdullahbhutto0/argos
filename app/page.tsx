@@ -7,6 +7,7 @@ import { HeroHeader } from "@/components/header";
 import { RepoAnalyzer } from "@/components/repo-analyzer";
 import { useAnalysis } from "@/hooks/use-analysis";
 
+
 function HomeContent() {
   const searchParams = useSearchParams();
   const { analyze } = useAnalysis();
@@ -22,14 +23,13 @@ function HomeContent() {
 
   return (
     <div className="w-full relative min-h-screen flex flex-col bg-background">
-      {/* Subtle calm background grid pattern */}
       <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(56,189,248,0.06),transparent_70%)]" />
+         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(56,189,248,0.06),transparent_70%)]" />
       </div>
 
       {/* Main Content */}
       <main className="flex flex-col relative flex-1">
-        {/* Header spacer */}
+        {/* Header */}
         <div className="pb-20 sm:pb-24">
           <HeroHeader />
         </div>
@@ -37,7 +37,7 @@ function HomeContent() {
         {/* Hero Section */}
         <section className="relative flex-1">
           <div className="mx-auto px-3 sm:px-5 lg:px-6">
-            <div className="flex flex-col items-center py-6 sm:py-8 text-center">
+             <div className="flex flex-col items-center py-6 sm:py-8 text-center">
               <div className="instrument-serif flex flex-col gap-1.5 px-4 text-4xl sm:text-6xl lg:text-7xl tracking-tight">
                 <h1 className="text-muted-foreground/60 dark:text-muted-foreground/50">
                   Understand{" "}

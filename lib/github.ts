@@ -1,6 +1,12 @@
 import { FileNode, FileStats, RepoMetadata, BranchInfo } from "./types";
 import { getLanguageFromExtension, getFileExtension } from "./utils";
 import { MAX_TREE_ITEMS, MAX_FILE_TREE_DEPTH } from "./constants";
+import {
+  metadataCache,
+  treeCache,
+  branchesCache,
+  filesCache,
+} from "./server-cache";
 
 const GITHUB_API_BASE = "https://api.github.com";
 
@@ -24,6 +30,7 @@ interface GitHubBranchResponse {
   protected: boolean;
 }
 
+// Cache headers object to avoid recreation
 const BASE_HEADERS: HeadersInit = {
   Accept: "application/vnd.github.v3+json",
   "User-Agent": "Argos-Analyzer",
@@ -47,6 +54,10 @@ export async function fetchRepoBranches(
   repo: string,
   defaultBranch?: string,
 ): Promise<BranchInfo[]> {
+  const cacheKey = `${owner}/${repo}`;
+  const cached = branchesCache.get(cacheKey) as BranchInfo[] | null;
+  if (cached) return cached;
+
   const perPage = 100;
   const maxBranches = 100;
 
@@ -85,6 +96,7 @@ export async function fetchRepoBranches(
       return a.name.localeCompare(b.name);
     });
 
+    branchesCache.set(cacheKey, sorted);
     return sorted;
   } catch (error) {
     console.error("Error fetching branches:", error);
@@ -96,6 +108,10 @@ export async function fetchRepoMetadata(
   owner: string,
   repo: string,
 ): Promise<RepoMetadata> {
+  const cacheKey = `${owner}/${repo}`;
+  const cached = metadataCache.get(cacheKey);
+  if (cached) return cached as RepoMetadata;
+
   const response = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}`, {
     headers: getHeaders(),
     cache: "no-store",
@@ -143,6 +159,7 @@ export async function fetchRepoMetadata(
     },
   };
 
+  metadataCache.set(cacheKey, metadata);
   return metadata;
 }
 
@@ -183,6 +200,10 @@ export async function fetchRepoTree(
   repo: string,
   branch?: string,
 ): Promise<FileNode[]> {
+  const cacheKey = `${owner}/${repo}:${branch || "_default"}`;
+  const cached = treeCache.get(cacheKey) as FileNode[] | null;
+  if (cached) return cached;
+
   const branchesToTry = branch ? [branch] : ["main", "master"];
   let lastError: Error | null = null;
 
@@ -207,6 +228,7 @@ export async function fetchRepoTree(
         }
 
         const result = buildFileTree(filteredItems);
+        treeCache.set(cacheKey, result);
         return result;
       }
 
@@ -495,6 +517,10 @@ export async function fetchImportantFiles(
   tree?: FileNode[],
 ): Promise<Record<string, string>> {
   const targetBranch = branch || "main";
+  const cacheKey = `${owner}/${repo}:${targetBranch}`;
+  const cached = filesCache.get(cacheKey);
+  if (cached) return cached;
+
   const contents: Record<string, string> = {};
   let totalSize = 0;
   const maxTotalSize = 200000; // 200KB total (doubled from 100KB)
@@ -551,6 +577,7 @@ export async function fetchImportantFiles(
     }
   }
 
+  filesCache.set(cacheKey, contents);
   return contents;
 }
 

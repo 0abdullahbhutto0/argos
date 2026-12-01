@@ -1,15 +1,9 @@
-import { BranchInfo, RepoMetadata } from "@/lib/types";
-import { StreamEvent } from "./types";
-import { AnalysisResponseError, parseAnalysisContent } from "@/lib/validators";
-
-export function formatModelError(error: unknown): string {
-  if (error instanceof AnalysisResponseError) return error.message;
-  const message = error instanceof Error ? error.message : String(error);
-  if (/no longer available|no provider|no endpoints found|model.*not found|not a valid model/i.test(message)) {
-    return "The AI model is currently unavailable. Please try again later; the site maintainer may need to update the model.";
-  }
-  return "The AI model could not complete the analysis. Please try again.";
-}
+import { FileNode, BranchInfo } from "@/lib/types";
+import { RepoMetadata, FileStats, StreamEvent } from "./types";
+import { CodeMetrics } from "./code-analyzer";
+import { GeneratedAutomation } from "./automation-generator";
+import { GeneratedRefactor } from "./refactor-generator";
+import { CachedAnalysisResult } from "@/lib/server-cache";
 
 const encoder = new TextEncoder();
 
@@ -20,41 +14,135 @@ export function encodeStreamEvent(event: StreamEvent): Uint8Array {
 export function getStreamHeaders(): HeadersInit {
   return {
     "Content-Type": "text/event-stream",
-    "Cache-Control": "no-store",
+    "Cache-Control": "no-cache, no-store, must-revalidate",
     Connection: "keep-alive",
     "X-Content-Type-Options": "nosniff",
   };
 }
 
+interface PreComputedData {
+  scores: {
+    overall: number;
+    codeQuality: number;
+    documentation: number;
+    security: number;
+    maintainability: number;
+    testCoverage: number;
+    dependencies: number;
+    breakdown: Record<string, { score: number; factors: string[] }>;
+  };
+  automations: GeneratedAutomation[];
+  refactors: GeneratedRefactor[];
+  metrics: CodeMetrics;
+}
+
 export function createAnalysisStream(
   metadata: RepoMetadata,
+  fileTree: FileNode[],
+  fileStats: FileStats,
   branch: string,
   availableBranches: BranchInfo[],
   textStream: AsyncIterable<string>,
+  preComputed: PreComputedData,
+  onComplete?: () => void,
 ): ReadableStream {
   return new ReadableStream({
     async start(controller) {
-      controller.enqueue(encodeStreamEvent({
-        type: "metadata",
-        data: { metadata, branch, availableBranches },
-      }));
+      // Send metadata
+      controller.enqueue(
+        encodeStreamEvent({
+          type: "metadata",
+          data: { metadata, fileTree, fileStats, branch, availableBranches },
+        }),
+      );
 
-      let content = "";
+      // Send pre-computed scores
+      controller.enqueue(
+        encodeStreamEvent({
+          type: "scores",
+          data: preComputed.scores,
+        }),
+      );
+
+      // Send automations
+      controller.enqueue(
+        encodeStreamEvent({
+          type: "automations",
+          data: preComputed.automations,
+        }),
+      );
+
+      // Send refactors
+      controller.enqueue(
+        encodeStreamEvent({
+          type: "refactors",
+          data: preComputed.refactors,
+        }),
+      );
+
+      // Stream AI content
       try {
         for await (const chunk of textStream) {
-          content += chunk;
-          controller.enqueue(encodeStreamEvent({ type: "content", data: chunk }));
+          controller.enqueue(
+            encodeStreamEvent({
+              type: "content",
+              data: chunk,
+            }),
+          );
         }
-        parseAnalysisContent(content);
       } catch (error) {
-        const message = formatModelError(error);
-        console.error("Model analysis error:", message);
-        controller.enqueue(encodeStreamEvent({ type: "error", data: message }));
-        controller.close();
-        return;
+        console.error("Stream error:", error);
+        controller.enqueue(
+          encodeStreamEvent({
+            type: "error",
+            data: "Stream interrupted",
+          }),
+        );
       }
 
       controller.enqueue(encodeStreamEvent({ type: "done" }));
+      controller.close();
+
+      // Cache the completed result
+      onComplete?.();
+    },
+  });
+}
+
+/**
+ * Create a stream from a cached analysis result.
+ * Sends all data instantly (no AI call needed).
+ * Data is trusted since it was stored from a previous valid analysis.
+ */
+export function createCachedAnalysisStream(
+  cached: CachedAnalysisResult,
+): ReadableStream {
+  return new ReadableStream({
+    start(controller) {
+      const send = (event: { type: string; data?: unknown }) =>
+        controller.enqueue(
+          encoder.encode(`data: ${JSON.stringify(event)}\n\n`),
+        );
+
+      send({
+        type: "metadata",
+        data: {
+          metadata: cached.metadata,
+          fileTree: cached.fileTree,
+          fileStats: cached.fileStats,
+          branch: cached.branch,
+          availableBranches: cached.availableBranches,
+        },
+      });
+      send({ type: "scores", data: cached.scores });
+      send({ type: "automations", data: cached.automations });
+      send({ type: "refactors", data: cached.refactors });
+
+      if (cached.aiContent) {
+        send({ type: "content", data: cached.aiContent });
+      }
+
+      send({ type: "done" });
       controller.close();
     },
   });

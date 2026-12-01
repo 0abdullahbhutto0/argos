@@ -148,8 +148,6 @@ export function ArchitectureDiagram({ components }: ArchitectureDiagramProps) {
                         transition={{
                           delay: layerIndex * 0.05 + index * 0.02,
                         }}
-                        tabIndex={0}
-                        aria-label={component.name}
                         className={cn(
                           "group flex h-full min-w-0 flex-col rounded-lg border border-border/60 p-4 outline-none",
                           "bg-muted/20 hover:bg-primary/5 hover:border-primary/40 hover:shadow-md hover:shadow-primary/5",
@@ -158,12 +156,12 @@ export function ArchitectureDiagram({ components }: ArchitectureDiagramProps) {
                         )}
                       >
                         {/* Component Name */}
-                        <h4 className="mb-2 break-words text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
+                        <h4 className="mb-2 wrap-break-word text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
                           {component.name}
                         </h4>
 
                         {/* Description */}
-                        <p className="mb-4 flex-1 break-words text-xs leading-relaxed text-muted-foreground">
+                        <p className="mb-4 flex-1 wrap-break-word text-xs leading-relaxed text-muted-foreground">
                           {component.description}
                         </p>
 

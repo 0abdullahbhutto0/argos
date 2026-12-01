@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LogOut, User } from "lucide-react";
 
+
 interface UsageData {
   authenticated: boolean;
   user: {
@@ -33,19 +34,21 @@ export function AuthButton() {
       .catch((error) => console.error("Failed to fetch usage data:", error));
   }, []);
 
+  
+
   // Loading state
   if (!usage) {
     return (
-      <div className="h-8 w-8 rounded-full bg-muted/60 animate-pulse" />
+      <div className="h-9 w-9 rounded-full bg-muted animate-pulse" />
     );
   }
 
   // Not authenticated — show sign-in button
   if (!usage.authenticated) {
     return (
-      <Button asChild variant="outline" size="sm" className="h-8 px-2.5 text-xs font-medium cursor-pointer border-border/80">
+      <Button asChild variant="outline" size="sm">
         <Link href="/login" className="flex items-center gap-1.5">
-          <User className="w-3.5 h-3.5" />
+          <User className="w-4 h-4" />
           <span className="hidden sm:inline">Sign in</span>
         </Link>
       </Button>
@@ -59,7 +62,7 @@ export function AuthButton() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative h-8 w-8 rounded-full cursor-pointer ring-1 ring-border/80 hover:ring-border transition-all"
+          className="relative h-9 w-9 rounded-full cursor-pointer"
         >
           {usage.user?.image ? (
             <Image
@@ -67,28 +70,30 @@ export function AuthButton() {
               alt={usage.user.name || "User"}
               width={32}
               height={32}
-              className="rounded-full object-cover"
+              className="rounded-full"
             />
           ) : (
-            <User className="h-3.5 w-3.5 text-muted-foreground" />
+            <User className="h-4 w-4" />
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 border-border/80 shadow-md">
-        <div className="px-3 py-2">
-          <p className="text-xs font-semibold text-foreground truncate">{usage.user?.name || "User"}</p>
-          <p className="text-[11px] text-muted-foreground truncate font-mono mt-0.5">{usage.user?.email}</p>
+      <DropdownMenuContent align="end" className="w-60">
+        <div className="px-2 py-1.5">
+          <p className="text-sm font-medium">{usage.user?.name}</p>
+          <p className="text-xs text-muted-foreground">{usage.user?.email}</p>
         </div>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="gap-2 cursor-pointer text-xs">
+     
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild className="gap-2 cursor-pointer">
           <Link href="/account">
-            <User className="w-3.5 h-3.5 text-muted-foreground" />
+            <User className="w-3.5 h-3.5" />
             Account
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={() => signOut({ callbackUrl: "/" })}
-          className="gap-2 cursor-pointer text-xs text-destructive focus:text-destructive"
+          className="gap-2 cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
           Sign out

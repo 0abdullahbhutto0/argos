@@ -15,7 +15,6 @@ const NotFoundPage = () => {
       router.push("/");
     }
   };
-
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Main Content */}

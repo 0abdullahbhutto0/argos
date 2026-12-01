@@ -5,35 +5,54 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { ShareModal } from "@/components/share-modal";
+import { AnalysisResult } from "@/lib/types";
 import { formatNumber, formatDate, cn } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
 
 import { AnalysisHeaderProps, StatItem } from "./types";
+import { generateExtendedAnalysis } from "./utils";
 import { InfoSection } from "./info-section";
+import { TechBadge } from "./tech-badge";
+import { CommandStep } from "./command-step";
+import { FolderCard } from "./folder-card";
 import { BranchSelector } from "./branch-selector";
+import { ExportActions } from "./export-actions";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Github,
-  Star,
-  GitFork,
-  Eye,
-  Code2,
-  Scale,
-  Copy,
-  Clock,
-  Target,
-  CircleDot,
-  Check,
-} from "lucide-react";
+  GithubIcon,
+  StarIcon,
+  GitForkIcon,
+  ViewIcon,
+  SourceCodeIcon,
+  LicenseIcon,
+  Copy01Icon,
+  Clock01Icon,
+  UserMultiple02Icon,
+  ComputerTerminal01Icon,
+  Folder01Icon,
+  RocketIcon,
+  Target01Icon,
+  Layers01Icon,
+  Search01Icon,
+  LaptopIssueIcon,
+  Tick01Icon,
+  SentIcon,
+} from "@hugeicons/core-free-icons";
 
 export function AnalysisHeader({
   metadata,
+  techStack,
+  summary,
+  result,
   branch,
   availableBranches,
   onBranchChange,
   isLoading = false,
 }: AnalysisHeaderProps) {
   const [copied, setCopied] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
 
   const handleCopyUrl = useCallback(async () => {
     await navigator.clipboard.writeText(
@@ -43,30 +62,39 @@ export function AnalysisHeader({
     setTimeout(() => setCopied(false), 2000);
   }, [metadata.fullName]);
 
+  const shareResult: Partial<AnalysisResult> = useMemo(() => {
+    if (result) return { ...result, branch };
+    return { metadata, techStack, summary, branch };
+  }, [result, metadata, techStack, summary, branch]);
+
+  const extendedAnalysis = useMemo(() => {
+    return generateExtendedAnalysis(metadata, techStack, result);
+  }, [metadata, techStack, result]);
+
   const currentBranch = branch || metadata.defaultBranch;
 
   const stats: StatItem[] = useMemo(
     () => [
       {
-        icon: Star,
+        icon: StarIcon,
         value: metadata.stars,
         label: "Stars",
         highlight: true,
       },
       {
-        icon: GitFork,
+        icon: GitForkIcon,
         value: metadata.forks,
         label: "Forks",
         highlight: false,
       },
       {
-        icon: Eye,
+        icon: ViewIcon,
         value: metadata.watchers,
         label: "Watchers",
         highlight: false,
       },
       {
-        icon: CircleDot,
+        icon: LaptopIssueIcon,
         value: metadata.openIssues,
         label: "Issues",
         highlight: false,
@@ -76,6 +104,7 @@ export function AnalysisHeader({
   );
 
   return (
+    <>
       <Card className="border-border/80 overflow-hidden p-0 bg-card shadow-xs">
         <div className="p-4 sm:p-6">
           {/* Top Row: Avatar, Info, Actions */}
@@ -95,26 +124,26 @@ export function AnalysisHeader({
             {/* Info */}
             <div className="flex-1 min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground truncate">
-                  {metadata.name}
+                <h1 className="text-xl instrument-serif tracking-wide sm:text-2xl text-foreground truncate">
+                  {metadata.name} 
                 </h1>
                 <Badge
                   variant={metadata.isPrivate ? "secondary" : "outline"}
                   className={cn(
-                    "text-[10px] sm:text-xs shrink-0 font-mono",
-                    !metadata.isPrivate && "border-primary/30 text-primary bg-primary/5"
+                    "text-[10px] sm:text-xs shrink-0",
+                    !metadata.isPrivate && "border-primary/30 text-primary"
                   )}
                 >
                   {metadata.isPrivate ? "Private" : "Public"}
                 </Badge>
               </div>
 
-              <p className="text-xs sm:text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 <Link
                   href={`https://github.com/${metadata.owner.login}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-primary transition-colors font-mono"
+                  className="hover:text-primary transition-colors underline"
                 >
                   @{metadata.owner.login}
                 </Link>
@@ -123,26 +152,45 @@ export function AnalysisHeader({
 
             {/* Desktop Actions */}
             <div className="hidden sm:flex items-start gap-2 shrink-0">
+              <ExportActions result={shareResult} />
+
+              <div className="w-px h-10 bg-border/50 mx-1" />
+
+              {/* Share & GitHub */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShareModalOpen(true)}
+                className="h-10 gap-1.5"
+              >
+                <HugeiconsIcon icon={SentIcon} className="w-4 h-4" />
+                Share
+              </Button>
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8 cursor-pointer"
+                className="h-10 w-10 cursor-pointer"
                 onClick={handleCopyUrl}
-                title="Copy GitHub URL"
               >
                 {copied ? (
-                  <Check className="w-3.5 h-3.5 text-primary" />
+                  <HugeiconsIcon
+                    icon={Tick01Icon}
+                    className="w-4 h-4 text-primary"
+                  />
                 ) : (
-                  <Copy className="w-3.5 h-3.5" />
+                  <HugeiconsIcon icon={Copy01Icon} className="w-4 h-4" />
                 )}
               </Button>
-              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" asChild>
+              <Button variant="outline" size="sm" className="h-10" asChild>
                 <Link
                   href={`https://github.com/${metadata.fullName}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Github className="w-3.5 h-3.5" />
+                  <HugeiconsIcon
+                    icon={GithubIcon}
+                    className="w-3.5 h-3.5 mr-1.5"
+                  />
                   GitHub
                 </Link>
               </Button>
@@ -174,10 +222,10 @@ export function AnalysisHeader({
 
             {/* Scrollable badges */}
             <ScrollArea className="w-full">
-              <div className="flex items-center gap-1.5 pb-1 font-mono text-xs">
+              <div className="flex items-center gap-1.5 pb-1">
                 {metadata.language && (
                   <Badge className="text-[10px] sm:text-xs shrink-0 gap-1 bg-primary/10 text-primary border-primary/20 hover:bg-primary/20">
-                    <Code2 className="w-3 h-3" />
+                    <HugeiconsIcon icon={SourceCodeIcon} className="w-3 h-3" />
                     {metadata.language}
                   </Badge>
                 )}
@@ -186,7 +234,7 @@ export function AnalysisHeader({
                     variant="secondary"
                     className="text-[10px] sm:text-xs shrink-0 gap-1"
                   >
-                    <Scale className="w-3 h-3" />
+                    <HugeiconsIcon icon={LicenseIcon} className="w-3 h-3" />
                     {metadata.license}
                   </Badge>
                 )}
@@ -206,12 +254,15 @@ export function AnalysisHeader({
                       variant="secondary"
                       className="text-[10px] sm:text-xs shrink-0 gap-1"
                     >
-                      <Code2 className="w-3 h-3" />
+                      <HugeiconsIcon
+                        icon={SourceCodeIcon}
+                        className="w-3 h-3"
+                      />
                       {currentBranch}
                     </Badge>
                   )}
                 </div>
-                {/* Mobile fallback */}
+                {/* Mobile: Show branch as badge when no selector available */}
                 {(!availableBranches ||
                   availableBranches.length <= 1 ||
                   !onBranchChange) && (
@@ -219,7 +270,7 @@ export function AnalysisHeader({
                     variant="secondary"
                     className="text-[10px] sm:text-xs shrink-0 gap-1 sm:hidden"
                   >
-                    <Code2 className="w-3 h-3" />
+                    <HugeiconsIcon icon={SourceCodeIcon} className="w-3 h-3" />
                     {currentBranch}
                   </Badge>
                 )}
@@ -227,7 +278,7 @@ export function AnalysisHeader({
                   variant="secondary"
                   className="text-[10px] sm:text-xs shrink-0 gap-1"
                 >
-                  <Clock className="w-3 h-3" />
+                  <HugeiconsIcon icon={Clock01Icon} className="w-3 h-3" />
                   {formatDate(metadata.pushedAt)}
                 </Badge>
               </div>
@@ -236,31 +287,37 @@ export function AnalysisHeader({
           </div>
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
-            {stats.map(({ icon: Icon, value, label, highlight }) => (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
+            {stats.map(({ icon, value, label, highlight }) => (
               <div
                 key={label}
                 className={cn(
-                  "group flex items-center gap-2.5 p-2.5 sm:p-3 rounded-lg transition-colors border",
+                  "group flex items-center gap-2.5 p-3 rounded-lg transition-colors cursor-default border",
                   highlight
-                    ? "bg-primary/5 border-primary/25 hover:bg-primary/10"
-                    : "bg-muted/20 border-border/60 hover:bg-muted/40"
+                    ? "bg-primary/5 border-primary/20 hover:bg-primary/10"
+                    : "bg-muted/20 border-border/40 hover:bg-muted/40"
                 )}
               >
                 <div
                   className={cn(
                     "p-1.5 rounded-md transition-colors",
                     highlight
-                      ? "bg-primary/10 text-primary"
-                      : "bg-muted text-muted-foreground"
+                      ? "bg-primary/10 group-hover:bg-primary/20"
+                      : "bg-muted/60"
                   )}
                 >
-                  <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <HugeiconsIcon
+                    icon={icon}
+                    className={cn(
+                      "w-3.5 h-3.5 sm:w-4 sm:h-4",
+                      highlight ? "text-primary" : "text-muted-foreground"
+                    )}
+                  />
                 </div>
                 <div className="min-w-0">
                   <div
                     className={cn(
-                      "text-sm sm:text-base font-mono font-medium tabular-nums",
+                      "text-sm sm:text-base tabular-nums",
                       highlight ? "text-primary" : "text-foreground"
                     )}
                   >
@@ -276,21 +333,38 @@ export function AnalysisHeader({
 
           {/* Mobile Actions */}
           <div className="flex sm:hidden gap-2 mt-4">
+            <ExportActions result={shareResult} className="flex-1" />
+          </div>
+
+          {/* Mobile Secondary Actions */}
+          <div className="flex sm:hidden gap-2 mt-2">
             <Button
               variant="outline"
               size="sm"
-              className="h-8 w-8 p-0"
+              className="flex-1 h-9 hover:bg-primary/10 hover:text-primary hover:border-primary/30"
+              onClick={() => setShareModalOpen(true)}
+            >
+              <HugeiconsIcon icon={SentIcon} className="w-3.5 h-3.5 mr-1.5" />
+              Share
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 w-9 p-0 hover:bg-primary/10 hover:text-primary hover:border-primary/30"
               onClick={handleCopyUrl}
             >
               {copied ? (
-                <Check className="w-3.5 h-3.5 text-primary" />
+                <HugeiconsIcon
+                  icon={Tick01Icon}
+                  className="w-3.5 h-3.5 text-primary"
+                />
               ) : (
-                <Copy className="w-3.5 h-3.5" />
+                <HugeiconsIcon icon={Copy01Icon} className="w-3.5 h-3.5" />
               )}
             </Button>
             <Button
               size="sm"
-              className="flex-1 h-8 text-xs bg-primary hover:bg-primary/90"
+              className="flex-1 h-9 bg-primary hover:bg-primary/90"
               asChild
             >
               <Link
@@ -298,19 +372,96 @@ export function AnalysisHeader({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <Github className="w-3.5 h-3.5 mr-1.5" />
+                <HugeiconsIcon
+                  icon={GithubIcon}
+                  className="w-3.5 h-3.5 mr-1.5"
+                />
                 GitHub
               </Link>
             </Button>
           </div>
         </div>
 
-        {metadata.topics?.length > 0 && (
-        <CardContent className="p-4 sm:p-6 pt-4 space-y-4 border-t border-border/60">
+        <CardContent className="p-4 sm:p-6 pt-4 space-y-4 border-t border-border/50">
+          {/* What This Repo Does */}
+          <InfoSection
+            icon={RocketIcon}
+            title="What This Repo Does"
+            description="A plain English explanation of this project"
+            accentColor="primary"
+          >
+            <p className="text-sm text-foreground/80 leading-relaxed">
+              {extendedAnalysis.whatItDoes}
+            </p>
+          </InfoSection>
+
+          {/* Who It's For */}
+          <InfoSection
+            icon={UserMultiple02Icon}
+            title="Who It's For"
+            description="The target audience for this project"
+            accentColor="blue"
+          >
+            <p className="text-sm text-foreground/80 leading-relaxed">
+              {extendedAnalysis.targetAudience}
+            </p>
+          </InfoSection>
+
+          {/* Tech Stack */}
+          {techStack && techStack.length > 0 && (
+            <InfoSection
+              icon={Layers01Icon}
+              title="Tech Stack"
+              description="Technologies and frameworks used"
+              accentColor="purple"
+              count={techStack.length}
+            >
+              <div className="flex flex-wrap gap-2">
+                {techStack.map((tech, index) => (
+                  <TechBadge key={tech} name={tech} isPrimary={index < 3} />
+                ))}
+              </div>
+            </InfoSection>
+          )}
+
+          {/* How to Run Locally */}
+          <InfoSection
+            icon={ComputerTerminal01Icon}
+            title="How to Run Locally"
+            description="Quick start commands to get this running"
+            accentColor="green"
+          >
+            <div className="space-y-2">
+              {extendedAnalysis.howToRun.map((step, index) => (
+                <CommandStep key={index} step={index + 1} command={step} />
+              ))}
+            </div>
+          </InfoSection>
+
+          {/* Key Folders Explained */}
+          {extendedAnalysis.keyFolders.length > 0 && (
+            <InfoSection
+              icon={Folder01Icon}
+              title="Key Folders Explained"
+              description="Understanding the project structure"
+              accentColor="orange"
+            >
+              <div className="grid gap-2 sm:grid-cols-2">
+                {extendedAnalysis.keyFolders.map((folder) => (
+                  <FolderCard
+                    key={folder.name}
+                    name={folder.name}
+                    description={folder.description}
+                  />
+                ))}
+              </div>
+            </InfoSection>
+          )}
+
           {/* Topics */}
           {metadata.topics?.length > 0 && (
             <InfoSection
-              icon={Target}
+              icon={Target01Icon}
               title="Topics"
               description="Related categories and tags"
               accentColor="cyan"
@@ -323,7 +474,7 @@ export function AnalysisHeader({
                       key={topic}
                       variant="outline"
                       className={cn(
-                        "text-[10px] sm:text-xs shrink-0 transition-colors cursor-default font-mono",
+                        "text-[10px] sm:text-xs shrink-0 transition-colors cursor-default",
                         index === 0
                           ? "bg-primary/5 border-primary/20 text-primary hover:bg-primary/10"
                           : "bg-muted/20 hover:bg-muted/40"
@@ -333,7 +484,7 @@ export function AnalysisHeader({
                     </Badge>
                   ))}
                   {metadata.topics.length > 15 && (
-                    <span className="text-[10px] sm:text-xs text-muted-foreground/50 self-center shrink-0 pl-1 font-mono">
+                    <span className="text-[10px] sm:text-xs text-muted-foreground/50 self-center shrink-0 pl-1">
                       +{metadata.topics.length - 15}
                     </span>
                   )}
@@ -343,10 +494,32 @@ export function AnalysisHeader({
             </InfoSection>
           )}
 
+          {/* AI Summary */}
+          {summary && (
+            <InfoSection
+              icon={Search01Icon}
+              title="AI Summary"
+              description="Intelligent analysis of this repository"
+              accentColor="primary"
+              isHighlighted
+            >
+              <p className="text-sm text-foreground/80 leading-relaxed">
+                {summary}
+              </p>
+            </InfoSection>
+          )}
         </CardContent>
-        )}
       </Card>
+
+      {/* Share Modal */}
+      <ShareModal
+        open={shareModalOpen}
+        onOpenChange={setShareModalOpen}
+        result={shareResult}
+      />
+    </>
   );
 }
 
 export { BranchSelector } from "./branch-selector";
+export { ExportActions } from "./export-actions";

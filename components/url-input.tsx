@@ -6,13 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { validateGitHubUrl } from "@/lib/validators";
 import { cn } from "@/lib/utils";
+
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Github,
-  ArrowRight,
-  AlertCircle,
-  Search,
-  Loader2,
-} from "lucide-react";
+  GithubIcon,
+  ArrowRight01Icon,
+  AlertCircleIcon,
+  Search01Icon,
+  Loading03Icon,
+} from "@hugeicons/core-free-icons";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 interface UrlInputProps {
   onAnalyze: (url: string, branch?: string) => void;
@@ -21,12 +25,16 @@ interface UrlInputProps {
 
 export function UrlInput({ onAnalyze, isLoading }: UrlInputProps) {
   const [url, setUrl] = useState("");
+  const router = useRouter();
+  const { status } = useSession();
   const [error, setError] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
+
+      if (isLoading || status === "loading") return;
 
       const validation = validateGitHubUrl(url);
       if (!validation.valid) {
@@ -35,9 +43,13 @@ export function UrlInput({ onAnalyze, isLoading }: UrlInputProps) {
       }
 
       setError(null);
+      if (status === "unauthenticated") {
+        router.push("/login");
+        return;
+      }
       onAnalyze(validation.normalizedUrl || url, undefined);
     },
-    [url, onAnalyze]
+    [url, onAnalyze, isLoading, status, router]
   );
 
   const handleChange = useCallback(
@@ -50,26 +62,28 @@ export function UrlInput({ onAnalyze, isLoading }: UrlInputProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1.0] }}
-      className="w-full max-w-2xl mx-auto"
+      transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+      className="w-full max-w-2xl mx-auto jetbrains-mono"
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         <div
           className={cn(
-            "relative flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 p-1.5 sm:p-2 rounded-xl border bg-card/90 shadow-xs transition-all duration-200",
-            isFocused
-              ? "border-primary/60 ring-2 ring-primary/20"
-              : "border-border/80 hover:border-border",
-            error && "border-destructive/60 ring-1 ring-destructive/20"
+            "relative flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 p-2 rounded-xl border bg-background/50 backdrop-blur-sm transition-all duration-200",
+            isFocused ? "ring-2 ring-primary/60" : "border-border",
+            error && "border-destructive/50"
           )}
         >
-          <div className="hidden sm:flex items-center justify-center w-10 h-10 rounded-lg bg-muted/60 shrink-0">
-            <Github className="w-5 h-5 text-muted-foreground" />
+          <div className="hidden sm:flex items-center justify-center w-10 h-10 rounded-lg bg-foreground/5 shrink-0">
+            <HugeiconsIcon
+              icon={GithubIcon}
+              className="w-5 h-5 text-foreground/70"
+              strokeWidth={1.5}
+            />
           </div>
 
-          <div className="flex-1 flex items-center min-w-0">
+          <div className="flex-1 flex items-center gap-2">
             <Input
               type="text"
               placeholder="owner/repo or github.com/owner/repo"
@@ -80,9 +94,9 @@ export function UrlInput({ onAnalyze, isLoading }: UrlInputProps) {
               disabled={isLoading}
               className={cn(
                 "flex-1 border-0 bg-transparent shadow-none h-11 outline-none",
-                "text-sm sm:text-base font-mono",
-                "placeholder:text-muted-foreground/45 placeholder:font-sans",
-                "focus-visible:ring-0 focus-visible:ring-offset-0 px-2 sm:px-1"
+                "text-sm sm:text-base",
+                "placeholder:text-muted-foreground/40",
+                "focus-visible:ring-0 focus-visible:ring-offset-0"
               )}
             />
           </div>
@@ -91,22 +105,33 @@ export function UrlInput({ onAnalyze, isLoading }: UrlInputProps) {
             type="submit"
             disabled={isLoading || !url.trim()}
             className={cn(
-              "rounded-lg h-10 px-4 text-sm font-medium shrink-0 w-full sm:w-auto",
-              "bg-primary text-primary-foreground hover:bg-primary/90",
+              "rounded-lg h-10 text-sm font-medium shrink-0 w-full sm:w-auto",
               "disabled:opacity-40 disabled:cursor-not-allowed",
-              "transition-all duration-150 cursor-pointer shadow-xs"
+              "transition-all duration-200 cursor-pointer"
             )}
           >
             {isLoading ? (
               <div className="flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Analyzing...</span>
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  className="w-4 h-4 animate-spin"
+                  strokeWidth={1.5}
+                />
+                <span className="sm:hidden">Analyzing...</span>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
-                <Search className="w-4 h-4" />
-                <span>Analyze</span>
-                <ArrowRight className="w-3.5 h-3.5 hidden sm:block opacity-70" />
+              <div className="flex items-center gap-2 px-2">
+                <HugeiconsIcon
+                  icon={Search01Icon}
+                  color="currentColor"
+                  strokeWidth={1.5}
+                />
+                <span className="sm:inline">Analyze</span>
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  className="w-3.5 h-3.5 hidden sm:block"
+                  strokeWidth={1.5}
+                />
               </div>
             )}
           </Button>
@@ -115,20 +140,28 @@ export function UrlInput({ onAnalyze, isLoading }: UrlInputProps) {
         <AnimatePresence>
           {error && (
             <motion.div
-              initial={{ opacity: 0, y: -6 }}
+              initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
+              exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.15 }}
-              className="flex items-center gap-2 text-destructive text-xs sm:text-sm px-3 font-medium"
+              className="flex items-center gap-2 text-destructive text-sm px-3"
             >
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+              <HugeiconsIcon
+                icon={AlertCircleIcon}
+                className="w-3.5 h-3.5 shrink-0"
+                strokeWidth={1.5}
+              />
+              <span className="font-medium">{error}</span>
             </motion.div>
           )}
         </AnimatePresence>
 
-        <p className="text-xs text-muted-foreground/60 text-center px-4">
-          Enter a GitHub repository (e.g. <span className="font-mono text-muted-foreground">facebook/react</span>) or full URL
+        <p className="text-xs text-muted-foreground/50 text-center px-4">
+          Enter a GitHub repository 
+        
+         
+        
+          {" "}or full URL
         </p>
       </form>
     </motion.div>
