@@ -43,7 +43,7 @@ export const githubUrlSchema = z
   .min(1, "GitHub URL or owner/repo is required")
   .refine(isValidGitHubInput, {
     message:
-      "Please enter a valid GitHub URL or owner/repo (e.g., ig-imanish/mx-icons)",
+      "Please enter a valid GitHub URL or owner/repo (e.g., 0abdullahbhutto0/argos)",
   })
   .transform(normalizeToGitHubUrl);
 

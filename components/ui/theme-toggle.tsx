@@ -4,7 +4,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "next-themes";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { Button } from "./button";
-import { Moon, Sun } from "lucide-react";
+
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Moon02Icon, Sun01Icon } from "@hugeicons/core-free-icons";
 
 interface ThemeToggleProps {
   onMouseEnter?: () => void;
@@ -13,15 +15,15 @@ interface ThemeToggleProps {
 const ThemeToggle = ({ onMouseEnter }: ThemeToggleProps) => {
   const { setTheme, resolvedTheme } = useTheme();
 
+  // Avoid hydration mismatch
   if (!resolvedTheme) return null;
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
-          variant="ghost"
+          variant="outline"
           size="icon"
-          className="h-8 w-8 text-muted-foreground hover:text-foreground cursor-pointer rounded-lg"
           onMouseEnter={onMouseEnter}
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
           aria-label="Toggle theme"
@@ -33,9 +35,12 @@ const ThemeToggle = ({ onMouseEnter }: ThemeToggleProps) => {
                 initial={{ rotate: -90, scale: 0 }}
                 animate={{ rotate: 0, scale: 1 }}
                 exit={{ rotate: 90, scale: 0 }}
-                transition={{ duration: 0.15 }}
+                transition={{ duration: 0.2 }}
               >
-                <Moon className="w-4 h-4" />
+                <HugeiconsIcon
+                  icon={Moon02Icon}
+                  className="w-4 h-4 text-foreground/70"
+                />
               </motion.div>
             ) : (
               <motion.div
@@ -43,9 +48,12 @@ const ThemeToggle = ({ onMouseEnter }: ThemeToggleProps) => {
                 initial={{ rotate: -90, scale: 0 }}
                 animate={{ rotate: 0, scale: 1 }}
                 exit={{ rotate: 90, scale: 0 }}
-                transition={{ duration: 0.15 }}
+                transition={{ duration: 0.2 }}
               >
-                <Sun className="w-4 h-4" />
+                <HugeiconsIcon
+                  icon={Sun01Icon}
+                  className="w-4 h-4 text-foreground/70"
+                />
               </motion.div>
             )}
           </AnimatePresence>
@@ -53,7 +61,7 @@ const ThemeToggle = ({ onMouseEnter }: ThemeToggleProps) => {
       </TooltipTrigger>
 
       <TooltipContent side="bottom" sideOffset={5}>
-        Toggle theme
+        Toggle Mode
       </TooltipContent>
     </Tooltip>
   );

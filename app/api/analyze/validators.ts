@@ -41,13 +41,16 @@ export function validateRepoIdentifiers(owner: string, repo: string): boolean {
 export function parseRequestBody(body: unknown): {
   url: string;
   branch?: string;
+  refresh?: boolean;
 } {
   if (!body || typeof body !== "object" || !("url" in body)) {
     throw new Error("Missing 'url' field in request body");
   }
 
-  const result: { url: string; branch?: string } = {
+  const result: { url: string; branch?: string; refresh?: boolean } = {
     url: (body as { url: unknown }).url as string,
+    // "Refresh Analysis" asks for a new AI run instead of the cached result
+    refresh: (body as { refresh?: unknown }).refresh === true,
   };
 
   if ("branch" in body) {

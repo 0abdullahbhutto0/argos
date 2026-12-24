@@ -148,8 +148,6 @@ export function ArchitectureDiagram({ components }: ArchitectureDiagramProps) {
                         transition={{
                           delay: layerIndex * 0.05 + index * 0.02,
                         }}
-                        tabIndex={0}
-                        aria-label={component.name}
                         className={cn(
                           "group flex h-full min-w-0 flex-col rounded-lg border border-border/60 p-4 outline-none",
                           "bg-muted/20 hover:bg-primary/5 hover:border-primary/40 hover:shadow-md hover:shadow-primary/5",

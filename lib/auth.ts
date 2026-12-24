@@ -24,10 +24,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       clientId: process.env.AUTH_GITHUB_ID,
       clientSecret: process.env.AUTH_GITHUB_SECRET,
       issuer: "https://github.com/login/oauth",
-      // An account already exists for this email (created via Google or Email OTP), so signing
-      // in with GitHub raises OAuthAccountNotLinked instead of merging them.
-      // GitHub's provider resolves the account's primary email, which GitHub
-      // requires to be verified, so trusting it for linking is acceptable here.
       allowDangerousEmailAccountLinking: true,
     }),
     Google({
@@ -38,14 +34,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   pages: {
     signIn: "/login",
+    error: "/login"
   },
   session: {
     strategy: "database",
   },
   callbacks: {
     async signIn({ user, profile }) {
-      // If the user originally signed up via Email OTP (so name/image are null)
-      // and later signs in via Google or GitHub, backfill their name and avatar.
       if (user.email && profile) {
         const existingUser = await prisma.user.findUnique({
           where: { email: user.email },
