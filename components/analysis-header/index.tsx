@@ -12,11 +12,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 import { AnalysisHeaderProps, StatItem } from "./types";
-import { generateExtendedAnalysis } from "./utils";
 import { InfoSection } from "./info-section";
-import { TechBadge } from "./tech-badge";
-import { CommandStep } from "./command-step";
-import { FolderCard } from "./folder-card";
 import { BranchSelector } from "./branch-selector";
 import { ExportActions } from "./export-actions";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -29,13 +25,7 @@ import {
   LicenseIcon,
   Copy01Icon,
   Clock01Icon,
-  UserMultiple02Icon,
-  ComputerTerminal01Icon,
-  Folder01Icon,
-  RocketIcon,
   Target01Icon,
-  Layers01Icon,
-  Search01Icon,
   LaptopIssueIcon,
   Tick01Icon,
   SentIcon,
@@ -66,10 +56,6 @@ export function AnalysisHeader({
     if (result) return { ...result, branch };
     return { metadata, techStack, summary, branch };
   }, [result, metadata, techStack, summary, branch]);
-
-  const extendedAnalysis = useMemo(() => {
-    return generateExtendedAnalysis(metadata, techStack, result);
-  }, [metadata, techStack, result]);
 
   const currentBranch = branch || metadata.defaultBranch;
 
@@ -152,7 +138,7 @@ export function AnalysisHeader({
 
             {/* Desktop Actions */}
             <div className="hidden sm:flex items-start gap-2 shrink-0">
-              <ExportActions result={shareResult} />
+              <ExportActions result={shareResult} disabled={isLoading} />
 
               <div className="w-px h-10 bg-border/50 mx-1" />
 
@@ -161,6 +147,7 @@ export function AnalysisHeader({
                 variant="outline"
                 size="sm"
                 onClick={() => setShareModalOpen(true)}
+                disabled={isLoading}
                 className="h-10 gap-1.5"
               >
                 <HugeiconsIcon icon={SentIcon} className="w-4 h-4" />
@@ -333,7 +320,7 @@ export function AnalysisHeader({
 
           {/* Mobile Actions */}
           <div className="flex sm:hidden gap-2 mt-4">
-            <ExportActions result={shareResult} className="flex-1" />
+            <ExportActions result={shareResult} disabled={isLoading} className="flex-1" />
           </div>
 
           {/* Mobile Secondary Actions */}
@@ -343,6 +330,7 @@ export function AnalysisHeader({
               size="sm"
               className="flex-1 h-9 hover:bg-primary/10 hover:text-primary hover:border-primary/30"
               onClick={() => setShareModalOpen(true)}
+                disabled={isLoading}
             >
               <HugeiconsIcon icon={SentIcon} className="w-3.5 h-3.5 mr-1.5" />
               Share
@@ -382,83 +370,8 @@ export function AnalysisHeader({
           </div>
         </div>
 
+        {metadata.topics?.length > 0 && (
         <CardContent className="p-4 sm:p-6 pt-4 space-y-4 border-t border-border/50">
-          {/* What This Repo Does */}
-          <InfoSection
-            icon={RocketIcon}
-            title="What This Repo Does"
-            description="A plain English explanation of this project"
-            accentColor="primary"
-          >
-            <p className="text-sm text-foreground/80 leading-relaxed">
-              {extendedAnalysis.whatItDoes}
-            </p>
-          </InfoSection>
-
-          {/* Who It's For */}
-          <InfoSection
-            icon={UserMultiple02Icon}
-            title="Who It's For"
-            description="The target audience for this project"
-            accentColor="blue"
-          >
-            <p className="text-sm text-foreground/80 leading-relaxed">
-              {extendedAnalysis.targetAudience}
-            </p>
-          </InfoSection>
-
-          {/* Tech Stack */}
-          {techStack && techStack.length > 0 && (
-            <InfoSection
-              icon={Layers01Icon}
-              title="Tech Stack"
-              description="Technologies and frameworks used"
-              accentColor="purple"
-              count={techStack.length}
-            >
-              <div className="flex flex-wrap gap-2">
-                {techStack.map((tech, index) => (
-                  <TechBadge key={tech} name={tech} isPrimary={index < 3} />
-                ))}
-              </div>
-            </InfoSection>
-          )}
-
-          {/* How to Run Locally */}
-          <InfoSection
-            icon={ComputerTerminal01Icon}
-            title="How to Run Locally"
-            description="Quick start commands to get this running"
-            accentColor="green"
-          >
-            <div className="space-y-2">
-              {extendedAnalysis.howToRun.map((step, index) => (
-                <CommandStep key={index} step={index + 1} command={step} />
-              ))}
-            </div>
-          </InfoSection>
-
-          {/* Key Folders Explained */}
-          {extendedAnalysis.keyFolders.length > 0 && (
-            <InfoSection
-              icon={Folder01Icon}
-              title="Key Folders Explained"
-              description="Understanding the project structure"
-              accentColor="orange"
-            >
-              <div className="grid gap-2 sm:grid-cols-2">
-                {extendedAnalysis.keyFolders.map((folder) => (
-                  <FolderCard
-                    key={folder.name}
-                    name={folder.name}
-                    description={folder.description}
-                  />
-                ))}
-              </div>
-            </InfoSection>
-          )}
-
-          {/* Topics */}
           {metadata.topics?.length > 0 && (
             <InfoSection
               icon={Target01Icon}
@@ -493,22 +406,8 @@ export function AnalysisHeader({
               </ScrollArea>
             </InfoSection>
           )}
-
-          {/* AI Summary */}
-          {summary && (
-            <InfoSection
-              icon={Search01Icon}
-              title="AI Summary"
-              description="Intelligent analysis of this repository"
-              accentColor="primary"
-              isHighlighted
-            >
-              <p className="text-sm text-foreground/80 leading-relaxed">
-                {summary}
-              </p>
-            </InfoSection>
-          )}
-        </CardContent>
+          </CardContent>
+        )}
       </Card>
 
       {/* Share Modal */}
@@ -523,3 +422,4 @@ export function AnalysisHeader({
 
 export { BranchSelector } from "./branch-selector";
 export { ExportActions } from "./export-actions";
+export { RepoDetails } from "./repo-details";

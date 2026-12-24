@@ -166,7 +166,9 @@ interface InsightItemProps {
 }
 
 function InsightItem({ insight, isExpanded, onToggle }: InsightItemProps) {
-  const config = insightConfig[insight.type];
+  // AI output (or older cached results) may contain unexpected types
+  const config =
+    insightConfig[insight.type as InsightType] ?? insightConfig.suggestion;
   const Icon = config.icon;
 
   return (

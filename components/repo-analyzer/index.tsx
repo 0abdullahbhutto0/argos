@@ -14,7 +14,7 @@ import { DependencyGraph } from "@/components/dependency-graph";
 import { RefactorsPanel } from "@/components/refactors-panel";
 import { AutomationsPanel } from "@/components/automations-panel";
 import { IssuesPanel, SuggestedIssue } from "@/components/issues-panel";
-import { AnalysisHeader } from "@/components/analysis-header";
+import { AnalysisHeader, RepoDetails } from "@/components/analysis-header";
 import { LoadingSkeleton } from "@/components/loading-skeleton";
 import { RecentAnalyses } from "@/components/recent-analyses";
 import { useAnalysis } from "@/hooks/use-analysis";
@@ -42,6 +42,8 @@ import { fadeIn, slideUp } from "./animations";
 import { SectionHeader } from "./section-header";
 import { TabTriggerItem } from "./tab-trigger-item";
 import { EmptyState } from "./empty-state";
+import { PendingState } from "./pending-state";
+import { StreamingBanner } from "./streaming-banner";
 // import { PRSuggestionsPanel } from "../pr-suggestions-panel";
 
 export function RepoAnalyzer() {
@@ -60,6 +62,9 @@ export function RepoAnalyzer() {
     currentBranch,
   } = useAnalysis();
 
+  // Metadata has arrived and AI content is streaming in
+  const isStreaming = isLoading && !!result?.metadata;
+
   const handleReset = () => {
     reset();
     window.scrollTo({
@@ -71,8 +76,6 @@ export function RepoAnalyzer() {
   // Generate suggested issues from analysis results
   const suggestedIssues = useMemo((): SuggestedIssue[] => {
     if (!result) return [];
-    console.log(result);
-    
 
     const issues: SuggestedIssue[] = [];
 
@@ -200,7 +203,7 @@ ${insight.affectedFiles.map((f) => `- \`${f}\``).join("\n")}`
             </motion.section>
           )}
 
-          {isLoading && (
+          {isLoading && !isStreaming && (
             <motion.section
               key="loading"
               variants={fadeIn}
@@ -214,7 +217,7 @@ ${insight.affectedFiles.map((f) => `- \`${f}\``).join("\n")}`
             </motion.section>
           )}
 
-          {isComplete && result?.metadata && (
+          {(isComplete || isStreaming) && result?.metadata && (
             <motion.div
               key="results"
               variants={fadeIn}
@@ -223,6 +226,12 @@ ${insight.affectedFiles.map((f) => `- \`${f}\``).join("\n")}`
               transition={{ duration: 0.3 }}
               className="space-y-6 sm:space-y-8 lg:space-y-10"
             >
+              <AnimatePresence>
+                {isStreaming && (
+                  <StreamingBanner key="streaming-banner" status={status} />
+                )}
+              </AnimatePresence>
+
               {/* Cache indicator with branch info */}
               {isCached && (
                 <motion.div
@@ -293,53 +302,15 @@ ${insight.affectedFiles.map((f) => `- \`${f}\``).join("\n")}`
                 <SectionHeader title="Analysis Overview" />
                 <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                   {result.scores && <ScoreCard scores={result.scores} />}
-                  {result.insights && result.insights.length > 0 && (
+                  {result.insights && result.insights.length > 0 ? (
                     <AIInsights insights={result.insights} />
-                  )}
-                </div>
-              </motion.section>
-
-              {/* Core Features & Key Concepts */}
-              {((result.coreFeatures && result.coreFeatures.length > 0) ||
-                (result.keyConcepts && result.keyConcepts.length > 0)) && (
-                <motion.section
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: 0.18 }}
-                  className="w-full"
-                >
-                  <SectionHeader title="Deep Dive" />
-                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                    {result.coreFeatures && result.coreFeatures.length > 0 && (
-                      <CoreFeaturesPanel features={result.coreFeatures} />
-                    )}
-                    {result.keyConcepts && result.keyConcepts.length > 0 && (
-                      <KeyConceptsPanel concepts={result.keyConcepts} />
-                    )}
-                  </div>
-                </motion.section>
-              )}
-
-              {/* Data Flow Diagram */}
-              <motion.section
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: 0.25 }}
-                className="w-full"
-              >
-                <SectionHeader title="Data Flow" icon={WorkflowSquare10Icon} />
-                <div className="mt-4">
-                  {result.dataFlow?.nodes && result.dataFlow.nodes.length > 0 ? (
-                    <DataFlowDiagram
-                      nodes={result.dataFlow.nodes}
-                      edges={result.dataFlow.edges || []}
-                    />
                   ) : (
-                    <EmptyState
-                      icon={WorkflowSquare10Icon}
-                      title="No Data Flow Information"
-                      description="Data flow visualization is not available for this repository."
-                    />
+                    isStreaming && (
+                      <PendingState
+                        title="Generating insights…"
+                        description="Strengths, issues and tips will appear here as the AI writes them."
+                      />
+                    )
                   )}
                 </div>
               </motion.section>
@@ -363,6 +334,61 @@ ${insight.affectedFiles.map((f) => `- \`${f}\``).join("\n")}`
                 </motion.section>
               )}
 
+              {/* About This Repo (AI-written; streams in below the instant sections) */}
+              <motion.section
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: 0.15 }}
+                className="w-full"
+              >
+                <SectionHeader title="About This Repo" />
+                <div className="mt-4">
+                  <RepoDetails
+                    metadata={result.metadata}
+                    techStack={result.techStack}
+                    summary={result.summary}
+                    result={result}
+                    isLoading={isLoading}
+                  />
+                </div>
+              </motion.section>
+
+              {/* Deep Dive placeholder while streaming */}
+              {isStreaming &&
+                !result.coreFeatures?.length &&
+                !result.keyConcepts?.length && (
+                  <section className="w-full">
+                    <SectionHeader title="Deep Dive" />
+                    <div className="mt-4">
+                      <PendingState
+                        title="Exploring core features & concepts…"
+                        description="Implementation details will stream in shortly."
+                      />
+                    </div>
+                  </section>
+                )}
+
+              {/* Core Features & Key Concepts */}
+              {((result.coreFeatures && result.coreFeatures.length > 0) ||
+                (result.keyConcepts && result.keyConcepts.length > 0)) && (
+                <motion.section
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.18 }}
+                  className="w-full"
+                >
+                  <SectionHeader title="Deep Dive" />
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                    {result.coreFeatures && result.coreFeatures.length > 0 && (
+                      <CoreFeaturesPanel features={result.coreFeatures} />
+                    )}
+                    {result.keyConcepts && result.keyConcepts.length > 0 && (
+                      <KeyConceptsPanel concepts={result.keyConcepts} />
+                    )}
+                  </div>
+                </motion.section>
+              )}
+
               {/* Architecture Diagram */}
               <motion.section
                 initial={{ opacity: 0, y: 12 }}
@@ -374,11 +400,45 @@ ${insight.affectedFiles.map((f) => `- \`${f}\``).join("\n")}`
                 <div className="mt-4">
                   {result.architecture && result.architecture.length > 0 ? (
                     <ArchitectureDiagram components={result.architecture} />
+                  ) : isStreaming ? (
+                    <PendingState
+                      title="Mapping architecture…"
+                      description="Components will appear here as the AI describes them."
+                    />
                   ) : (
                     <EmptyState
                       icon={GitBranchIcon}
                       title="No Architecture Data"
                       description="Architecture visualization is not available for this repository."
+                    />
+                  )}
+                </div>
+              </motion.section>
+
+              {/* Data Flow Diagram */}
+              <motion.section
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: 0.25 }}
+                className="w-full"
+              >
+                <SectionHeader title="Data Flow" icon={WorkflowSquare10Icon} />
+                <div className="mt-4">
+                  {result.dataFlow?.nodes && result.dataFlow.nodes.length > 0 ? (
+                    <DataFlowDiagram
+                      nodes={result.dataFlow.nodes}
+                      edges={result.dataFlow.edges || []}
+                    />
+                  ) : isStreaming ? (
+                    <PendingState
+                      title="Mapping data flow…"
+                      description="The diagram appears once the AI finishes describing it."
+                    />
+                  ) : (
+                    <EmptyState
+                      icon={WorkflowSquare10Icon}
+                      title="No Data Flow Information"
+                      description="Data flow visualization is not available for this repository."
                     />
                   )}
                 </div>

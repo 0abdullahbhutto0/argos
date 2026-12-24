@@ -24,12 +24,14 @@ import { downloadPDFReport } from "@/lib/pdf-export";
 
 interface ExportActionsProps {
   result: Partial<AnalysisResult>;
+  /** Disable all exports, e.g. while the analysis is still streaming */
+  disabled?: boolean;
   className?: string;
 }
 
 type CopyState = "idle" | "text" | "markdown";
 
-export function ExportActions({ result, className }: ExportActionsProps) {
+export function ExportActions({ result, disabled = false, className }: ExportActionsProps) {
   const [copyState, setCopyState] = useState<CopyState>("idle");
   const [downloading, setDownloading] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
@@ -82,7 +84,7 @@ export function ExportActions({ result, className }: ExportActionsProps) {
               variant="outline"
               size="sm"
               onClick={handleCopyText}
-              disabled={copyState !== "idle"}
+              disabled={disabled || copyState !== "idle"}
               className={cn(
                 "h-8 w-8 min-w-8 p-0 shrink-0",
                 "transition-colors duration-200",
@@ -130,7 +132,7 @@ export function ExportActions({ result, className }: ExportActionsProps) {
               variant="outline"
               size="sm"
               onClick={handleCopyMarkdown}
-              disabled={copyState !== "idle"}
+              disabled={disabled || copyState !== "idle"}
               className={cn(
                 "h-8 flex-1 min-w-0 gap-1.5",
                 "transition-colors duration-200",
@@ -190,7 +192,7 @@ export function ExportActions({ result, className }: ExportActionsProps) {
               variant="outline"
               size="sm"
               onClick={handleDownloadPDF}
-              disabled={downloading || !result.metadata}
+              disabled={disabled || downloading || !result.metadata}
               className={cn(
                 "h-8 flex-1 min-w-0 gap-1.5",
                 "transition-colors duration-200",

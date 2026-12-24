@@ -83,6 +83,7 @@ export async function POST(request: Request) {
     const targetBranch = parsedBody.branch || metadata.defaultBranch;
     const analysisCacheKey = `${owner}/${repo}:${targetBranch}`;
 
+    if (parsedBody.refresh) analysisResultCache.delete(analysisCacheKey);
     const cachedResult = analysisResultCache.get(analysisCacheKey);
     if (cachedResult) {
       // Serve cached result as a stream (instant, no AI call)
@@ -162,15 +163,25 @@ export async function POST(request: Request) {
     inFlightRequests.set(analysisCacheKey, inFlightPromise);
 
     const cachingTextStream = (async function* () {
+      let finished = false;
       try {
         for await (const chunk of result.textStream) {
           aiContentChunks.push(chunk);
           yield chunk;
         }
+        finished = true;
       } catch (err) {
+        finished = true;
         rejectInFlight!(err instanceof Error ? err : new Error(String(err)));
         inFlightRequests.delete(analysisCacheKey);
         throw err;
+      } finally {
+        // Client disconnected mid-stream (reset / page reload): release waiting
+        // requests so they run their own analysis instead of hanging forever
+        if (!finished) {
+          resolveInFlight!();
+          inFlightRequests.delete(analysisCacheKey);
+        }
       }
     })();
 
